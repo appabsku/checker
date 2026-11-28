@@ -171,6 +171,29 @@
   }
   .link-divider{margin:22px 0; border:none; border-top:1px dashed var(--line);}
 
+  /* ---- Pilihan Cabang Checker Nisbah (tinggal klik) ---- */
+  .branch-hint{font-size:12px; color:var(--muted); margin:0 0 10px; line-height:1.5;}
+  .branch-grid{display:grid; grid-template-columns:repeat(2, 1fr); gap:8px;}
+  .branch-grid button.branch-btn{
+    margin-top:0; width:100%; padding:11px 12px; border-radius:8px;
+    background:#f5f8fb; border:1px solid var(--line); box-shadow:none;
+    font-size:12.5px; font-weight:700; color:var(--biru-tua); text-align:center;
+    transition:.15s background,.15s border-color;
+  }
+  .branch-grid button.branch-btn:hover:not(:disabled){
+    background:#eef5ff; border-color:var(--biru-terang); transform:none; box-shadow:none;
+  }
+  .branch-grid button.branch-btn.active{
+    background:linear-gradient(135deg, var(--emas) 0%, var(--emas-muda) 100%);
+    border-color:var(--emas); color:var(--biru-tua);
+  }
+  .cabang-info{margin-top:12px; font-size:12.5px; color:var(--muted);}
+  .cabang-info strong{color:var(--biru-tua);}
+  .cabang-aktif{margin-top:16px; font-size:12.5px; color:var(--muted);}
+  .cabang-aktif strong{color:var(--biru-tua);}
+  .cabang-aktif.kosong{color:var(--merah);}
+  @media (max-width:420px){ .branch-grid{grid-template-columns:1fr;} }
+
   /* ---- Kalkulator AKP ---- */
   .akp-grid{display:flex; gap:10px; margin:14px 0 4px; flex-wrap:wrap;}
   .akp-field{flex:1; min-width:110px;}
@@ -254,23 +277,22 @@
       <span><span class="swatch" style="background:var(--green)"></span>Basil cocok dengan Pot. Basil</span>
     </div>
 
+    <div class="cabang-aktif" id="cabangAktif"></div>
     <button id="run" disabled>Proses & Cocokkan</button>
     <div id="status"></div>
   </div>
 
   <div class="card">
     <div class="card-head">
-      <div class="card-title">GANTI LINK SHEET DI SINI DULU:</div>
+      <div class="card-title">CABANG &amp; LINK POTENSI NISBAH (GANTI TIAP BULAN):</div>
       <button type="button" class="toggle-btn" id="toggleLink">Tampilkan</button>
     </div>
     <div class="link-body hidden" id="linkBody">
 
-      <div class="sub-label">Link Checker Nisbah</div>
-      <div id="linkUtamaCurrent" style="font-size:12.5px; color:var(--muted); margin-bottom:10px;">Memuat link yang sedang dipakai...</div>
-      <input type="text" id="linkUtamaInput" placeholder="https://docs.google.com/spreadsheets/d/.../edit?usp=sharing"
-        style="width:100%; padding:10px; border:1px solid var(--line); border-radius:8px; font-size:13px; box-sizing:border-box;">
-      <button id="saveLinkUtama" style="margin-top:10px;">Simpan Link Checker Nisbah</button>
-      <div id="linkUtamaStatus" style="margin-top:10px; font-size:13px;"></div>
+      <div class="sub-label">Cabang Checker Nisbah</div>
+      <p class="branch-hint">Cabang otomatis dikenali dari judul PDF saat diproses, atau pilih manual di sini. Sheet Checker Nisbah cabang itu dibaca otomatis. Pilihan tersimpan otomatis di komputer/browser ini.</p>
+      <div class="branch-grid" id="branchGrid"></div>
+      <div class="cabang-info" id="cabangInfo"></div>
 
       <hr class="link-divider">
 
@@ -341,6 +363,63 @@
   // https://script.google.com/macros/s/AKfycb.../exec
   // -------------------------------------------------------------------
   const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbwrUQRrQ0J3YdlxYdq3ECvg5j_Kd4erplvEIMZa6krQAyVF0p5pkVMK5LuOUoTrRLgi/exec";
+
+  // -------------------------------------------------------------------
+  // PATCH 28-11-2026: Link Checker Nisbah per cabang DIPATENKAN di sini
+  // (satu spreadsheet, beda tab/gid). Tinggal klik, tidak perlu input/simpan
+  // link lagi. Kalau suatu saat ada tab cabang baru, tambahkan 1 baris di sini.
+  // Server (Code.gs) tetap otomatis memilih tab yang sesuai dari judul laporan.
+  // -------------------------------------------------------------------
+  const CHECKER_LINKS = [
+    { key: 'WIRO', nama: 'WIROSARI', url: 'https://docs.google.com/spreadsheets/d/1uG51BxqICRe4uR9taldRSxiW7uWFPeyksNOzys8nL08/edit?gid=1256161390#gid=1256161390' },
+    { key: 'PWD', nama: 'PURWODADI', url: 'https://docs.google.com/spreadsheets/d/1uG51BxqICRe4uR9taldRSxiW7uWFPeyksNOzys8nL08/edit?gid=304946496#gid=304946496' },
+    { key: 'RANDU', nama: 'RANDUBLATUNG', url: 'https://docs.google.com/spreadsheets/d/1uG51BxqICRe4uR9taldRSxiW7uWFPeyksNOzys8nL08/edit?gid=0#gid=0' },
+    { key: 'ANDONG', nama: 'ANDONG', url: 'https://docs.google.com/spreadsheets/d/1uG51BxqICRe4uR9taldRSxiW7uWFPeyksNOzys8nL08/edit?gid=1729670674#gid=1729670674' },
+    { key: 'SRAGEN', nama: 'SRAGEN', url: 'https://docs.google.com/spreadsheets/d/1uG51BxqICRe4uR9taldRSxiW7uWFPeyksNOzys8nL08/edit?gid=716270349#gid=716270349' },
+    { key: 'TANON', nama: 'TANON', url: 'https://docs.google.com/spreadsheets/d/1uG51BxqICRe4uR9taldRSxiW7uWFPeyksNOzys8nL08/edit?gid=1208290972#gid=1208290972' },
+    { key: 'KEDAWUNG', nama: 'KEDAWUNG', url: 'https://docs.google.com/spreadsheets/d/1uG51BxqICRe4uR9taldRSxiW7uWFPeyksNOzys8nL08/edit?gid=2001864415#gid=2001864415' },
+  ];
+
+    // PATCH 28-11-2026 (b): cabang yang dipilih user. Pilihan diingat di browser
+  // (localStorage) supaya tidak perlu pilih ulang tiap buka halaman.
+  // key = nama kunci cabang di Code.gs (CONFIG.BRANCH_MAP[].sheetName).
+  const CABANG_STORAGE_KEY = 'apkChecker.cabang';
+  let selectedCabangKey = null;
+  try { selectedCabangKey = localStorage.getItem(CABANG_STORAGE_KEY); } catch (e) {}
+  if (!CHECKER_LINKS.some(b => b.key === selectedCabangKey)) selectedCabangKey = null;
+
+  // PATCH 28-11-2026 (c): deteksi cabang OTOMATIS dari judul PDF di browser.
+  // Polanya sama persis dengan CONFIG.BRANCH_MAP di Code.gs (urutan & 300
+  // karakter awal), supaya hasilnya selalu searah dengan pengaman di server.
+  const CABANG_DETECT = [
+    { key: 'RANDU',    pattern: /RANDUBLATUNG/i },
+    { key: 'WIRO',     pattern: /WIROSARI/i },
+    { key: 'PWD',      pattern: /PURWODADI/i },
+    { key: 'SRAGEN',   pattern: /SRAGEN/i },
+    { key: 'TANON',    pattern: /TANON(G)?/i },
+    { key: 'KEDAWUNG', pattern: /KEDAWUNG/i },
+    { key: 'ANDONG',   pattern: /ANDONG/i },
+  ];
+  function detectCabangKeyFromText(text) {
+    const head = String(text || '').substring(0, 300);
+    const hit = CABANG_DETECT.find(d => d.pattern.test(head));
+    return hit ? hit.key : null;
+  }
+  function namaCabang(key) {
+    const b = CHECKER_LINKS.find(x => x.key === key);
+    return b ? b.nama : key;
+  }
+  function setSelectedCabang(key) {
+    selectedCabangKey = key;
+    try { localStorage.setItem(CABANG_STORAGE_KEY, key); } catch (e) {}
+    renderBranchButtons();
+    updateCabangInfo();
+  }
+
+  function getCabangPayload() {
+    const b = CHECKER_LINKS.find(x => x.key === selectedCabangKey);
+    return b ? { cabang: b.key, checkerUrl: b.url } : {};
+  }
 
   // PATCH 10-08-2026 (e): batas ukuran file sebelum dikirim ke server --
   // Apps Script/UrlFetch punya batas payload (base64 bikin ukuran naik
@@ -424,36 +503,56 @@
 
     try {
       const ext = (selectedFile.name.split('.').pop() || '').toLowerCase();
-      let payload = null;
+      let parsed = null;
 
       // PATCH 10-08-2026 (a): untuk PDF, coba parse LANGSUNG DI BROWSER dulu
-      // (lewat pdf.js) -- ini menghindari konversi PDF->Google Docs di
-      // server yang terbukti bisa mengacak urutan teks untuk sebagian
-      // file. Kalau berhasil dapat baris, kirim hasil parse-nya saja
-      // (bukan file PDF-nya) ke server supaya server tinggal mencocokkan
-      // ke spreadsheet. Kalau gagal / 0 baris -> fallback ke cara lama
-      // (upload file ke server, server yang proses).
+      // (pdf.js). Kalau gagal / 0 baris -> fallback upload file ke server.
       if (ext === 'pdf' && window.pdfjsLib) {
         try {
           statusEl.textContent = 'Membaca PDF di browser...';
-          const { rawText, records } = await extractPdfClientSide(selectedFile);
-          if (records.length > 0) {
-            payload = { fileName: selectedFile.name, clientRecords: records, rawText: rawText };
-          }
+          const r = await extractPdfClientSide(selectedFile);
+          if (r.records.length > 0) parsed = r;
         } catch (pdfErr) {
-          // biarkan payload tetap null -> jatuh ke fallback base64 di bawah
           console.warn('Parsing PDF di browser gagal, fallback ke server:', pdfErr);
         }
       }
 
-      // Kalau parsing di browser gagal atau belum menghasilkan baris apapun
-      // (mis. PDF hasil scan tanpa teks asli), fallback: kirim file PDF-nya
-      // sebagai base64 supaya diproses di server (lihat extractViaGoogleDocs()
-      // di Code.gs).
+      // PATCH 28-11-2026 (c): tentukan cabang. Judul PDF jadi acuan utama:
+      //  - belum ada pilihan  -> otomatis pilih cabang dari judul PDF
+      //  - pilihan beda dgn PDF -> tanya dulu, jangan langsung error
+      //  - judul tak terbaca & belum ada pilihan -> minta user memilih
+      const detected = parsed ? detectCabangKeyFromText(parsed.rawText) : null;
+      if (detected && detected !== selectedCabangKey) {
+        if (!selectedCabangKey) {
+          setSelectedCabang(detected);
+        } else {
+          const ok = confirm('PDF ini laporan cabang ' + namaCabang(detected) +
+            ', tapi cabang yang terpilih ' + namaCabang(selectedCabangKey) +
+            '.\n\nGanti ke ' + namaCabang(detected) + ' dan lanjutkan?');
+          if (!ok) {
+            statusEl.textContent = 'Dibatalkan. Pilih cabang yang sesuai atau ganti file PDF-nya.';
+            return;
+          }
+          setSelectedCabang(detected);
+        }
+      }
+      if (!selectedCabangKey) {
+        statusEl.textContent = 'Cabang tidak terbaca dari PDF. Pilih Cabang Checker Nisbah dulu (kartu di bawah sudah dibuka).';
+        setLinkOpen(true);
+        return;
+      }
+
+      let payload = null;
+      if (parsed) {
+        payload = Object.assign({ fileName: selectedFile.name, clientRecords: parsed.records, rawText: parsed.rawText }, getCabangPayload());
+      }
+
+      // Fallback (mis. PDF hasil scan tanpa teks asli): kirim base64, server
+      // yang memproses (extractViaGoogleDocs() di Code.gs).
       if (!payload) {
         statusEl.textContent = 'Membaca file...';
         const base64 = await fileToBase64(selectedFile);
-        payload = { fileName: selectedFile.name, base64: base64 };
+        payload = Object.assign({ fileName: selectedFile.name, base64: base64 }, getCabangPayload());
       }
 
       statusEl.textContent = 'Mengirim ke server & mencocokkan spreadsheet...';
@@ -556,19 +655,54 @@
     }
   }
 
+  // --- Pilihan Cabang Checker Nisbah (tinggal klik) ---
+  function updateCabangInfo() {
+    const el = document.getElementById('cabangInfo');
+    const aktif = document.getElementById('cabangAktif');
+    const b = CHECKER_LINKS.find(x => x.key === selectedCabangKey);
+    el.innerHTML = b
+      ? 'Terpilih: <strong>' + escapeHtml(b.nama) + '</strong> — Checker Nisbah cabang ini dibaca otomatis.'
+      : 'Belum ada cabang dipilih.';
+    aktif.classList.toggle('kosong', !b);
+    aktif.innerHTML = b
+      ? 'Cabang Checker Nisbah: <strong>' + escapeHtml(b.nama) + '</strong> — otomatis menyesuaikan judul PDF; ubah manual di kartu bawah'
+      : 'Belum ada cabang dipilih — buka kartu bawah untuk memilih cabang.';
+  }
+
+  function renderBranchButtons() {
+    const grid = document.getElementById('branchGrid');
+    grid.innerHTML = CHECKER_LINKS.map(b =>
+      '<button type="button" class="branch-btn' + (b.key === selectedCabangKey ? ' active' : '') +
+      '" data-key="' + escapeHtml(b.key) + '">' + escapeHtml(b.nama) + '</button>'
+    ).join('');
+    grid.querySelectorAll('.branch-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        selectedCabangKey = btn.getAttribute('data-key');
+        try { localStorage.setItem(CABANG_STORAGE_KEY, selectedCabangKey); } catch (e) {}
+        renderBranchButtons();
+        updateCabangInfo();
+      });
+    });
+  }
+  renderBranchButtons();
+  updateCabangInfo();
+
   // --- Show/hide kartu pengaturan link, supaya halaman tidak kepanjangan ---
   const toggleLinkBtn = document.getElementById('toggleLink');
   const linkBodyEl = document.getElementById('linkBody');
   let linkLoaded = false;
 
-  toggleLinkBtn.addEventListener('click', () => {
-    const nowHidden = linkBodyEl.classList.toggle('hidden');
-    toggleLinkBtn.textContent = nowHidden ? 'Tampilkan' : 'Sembunyikan';
-    if (!nowHidden && !linkLoaded) {
+  function setLinkOpen(open) {
+    linkBodyEl.classList.toggle('hidden', !open);
+    toggleLinkBtn.textContent = open ? 'Sembunyikan' : 'Tampilkan';
+    if (open && !linkLoaded) {
       linkLoaded = true;
-      loadLinkUtama();
       loadLinkKedua();
     }
+  }
+
+  toggleLinkBtn.addEventListener('click', () => {
+    setLinkOpen(linkBodyEl.classList.contains('hidden'));
   });
 
   async function callWebApp(payload) {
@@ -585,48 +719,11 @@
       '<div style="margin-bottom:6px;">Sedang dipakai:</div>' +
       '<div class="link-box">' +
         '<span class="link-text" title="' + escapeHtml(url) + '">' + escapeHtml(url) + '</span>' +
-        '<a class="link-open" href="' + url + '" target="_blank" rel="noopener">Buka ↗</a>' +
+        '<a class="link-open" href="' + escapeHtml(url) + '" target="_blank" rel="noopener">Buka ↗</a>' +
       '</div>';
   }
 
-  // --- Link spreadsheet Checker Nisbah (utama) bulan/cabang ini ---
-  const linkUtamaCurrentEl = document.getElementById('linkUtamaCurrent');
-  const linkUtamaInputEl = document.getElementById('linkUtamaInput');
-  const linkUtamaStatusEl = document.getElementById('linkUtamaStatus');
-  const saveLinkUtamaBtn = document.getElementById('saveLinkUtama');
-
-  async function loadLinkUtama() {
-    if (!WEB_APP_URL) { linkUtamaCurrentEl.textContent = 'WEB_APP_URL belum diisi.'; return; }
-    try {
-      const data = await callWebApp({ action: 'getLinkUtama' });
-      if (!data.ok) throw new Error(data.error || 'Gagal mengambil link.');
-      renderCurrentLink(linkUtamaCurrentEl, data.url);
-    } catch (err) {
-      linkUtamaCurrentEl.textContent = 'Gagal memuat link saat ini: ' + err.message;
-    }
-  }
-
-  saveLinkUtamaBtn.addEventListener('click', async () => {
-    const url = linkUtamaInputEl.value.trim();
-    if (!url) { linkUtamaStatusEl.textContent = 'Paste link spreadsheet-nya dulu.'; return; }
-    if (!WEB_APP_URL) { linkUtamaStatusEl.textContent = 'WEB_APP_URL belum diisi.'; return; }
-
-    saveLinkUtamaBtn.disabled = true;
-    linkUtamaStatusEl.textContent = 'Menyimpan...';
-    try {
-      const data = await callWebApp({ action: 'setLinkUtama', url: url });
-      if (!data.ok) throw new Error(data.error || 'Gagal menyimpan link.');
-      linkUtamaStatusEl.textContent = 'Tersimpan. Mulai sekarang pencocokan pakai spreadsheet ini sebagai Checker Nisbah.';
-      linkUtamaInputEl.value = '';
-      loadLinkUtama();
-    } catch (err) {
-      linkUtamaStatusEl.textContent = 'Gagal: ' + err.message;
-    } finally {
-      saveLinkUtamaBtn.disabled = false;
-    }
-  });
-
-  // --- Link spreadsheet Potensi Nisbah bulan/cabang ini ---
+  // --- Link spreadsheet Potensi Nisbah (GANTI TIAP BULAN) ---
   const linkKeduaCurrentEl = document.getElementById('linkKeduaCurrent');
   const linkKeduaInputEl = document.getElementById('linkKeduaInput');
   const linkKeduaStatusEl = document.getElementById('linkKeduaStatus');
